@@ -1,0 +1,8 @@
+[submodule "upstream"]
+	path = upstream
+	url = https://github.com/excalidraw/excalidraw.git
+	shallow = true
+[submodule "upstream-room"]
+	path = upstream-room
+	url = https://github.com/excalidraw/excalidraw-room.git
+	shallow = true

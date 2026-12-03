@@ -1,2 +1,7 @@
 node_modules/
 .acde/
+.work/
+.dopame-build/
+.local-data/
+dist/
+*.log

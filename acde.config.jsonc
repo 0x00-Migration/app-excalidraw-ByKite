@@ -1,27 +1,272 @@
 {
   "$schema": "./acde.config.schema.json",
-  // A window app: a plain web page (index.html), with an optional backend in server.ts. System features come from
-  // acde:* modules (import { fs } from 'acde:fs'), granted by capabilities. For editor types write
-  // /// <reference types="@acde/api/app" /> (the app modules; shell modules are only for desktops and their own apps).
   "type": "app",
-  "id": "my-app",
-  "label": "My App",
-  // icon: a freedesktop icon name (application-x-executable, accessories-calculator …) or an .svg / .png in the project (like "icon.svg"),
-  // copied into the package at build time.
-  "icon": "application-x-executable",
-  "entry": "index.html",
-  // capabilities: the system features the app uses. "fs": true gives the app's private folder and the folders the user
-  // picks for it; name public places in fs.roots, and declaring one is what gives the app access to it:
-  // "fs": { "roots": ["documents"] }
-  // (desktop, documents, downloads, music, pictures, videos).
-  "capabilities": {},
-  // optional: capabilities the app can run without; they are not imported statically but taken with
-  // await import('acde:<name>'), which rejects where the platform lacks them.
-  "optional": [],
-  // services: desktop services the app uses (import 'acde:<name>'); not the name of a system module.
+  "id": "excalidraw",
+  "label": "Excalidraw",
+  "icon": "icon.svg",
+  "public": ".dopame-build/public",
+  "entry": "/",
+  "framework": "none",
+  "size": [1280, 820],
+  "multiple": true,
+  "heapMb": 1024,
+  "backend": {
+    "entry": "src/server.ts",
+    "port": 3000,
+    "lifetime": "app",
+    "files": [".dopame-build/public"]
+  },
+  "capabilities": {
+    "open": ["excalidraw"]
+  },
+  "optional": ["open"],
   "services": [],
-  // requests: the private requests the app accepts (another app calls open('my-app', { kind: '<name>' }));
-  // schemes: the URL schemes whose links it opens (lower case, without the colon).
-  "requests": [],
-  "schemes": []
+  "requests": ["join-board"],
+  "schemes": [],
+  "actions": [
+    {
+      "name": "get_canvas_summary",
+      "description": "Read a summary of the current Excalidraw whiteboard including element counts by type, text labels, embedded images, theme, and active collaboration room state.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnly": true,
+        "toolRisk": "readOnly"
+      }
+    },
+    {
+      "name": "list_elements",
+      "description": "List non-deleted elements on the active canvas with their id, type, label, geometry, or connector bindings.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "Optional Excalidraw element type filter such as rectangle, ellipse, diamond, text, arrow, image, or frame."
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnly": true,
+        "toolRisk": "readOnly"
+      }
+    },
+    {
+      "name": "add_shapes",
+      "description": "Add one or more shapes or text items (rectangle, ellipse, diamond, text) to the whiteboard and broadcast them to any active collaboration room.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "shapes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": ["rectangle", "ellipse", "diamond", "text"]
+                },
+                "text": { "type": "string" },
+                "label": { "type": "string" },
+                "x": { "type": "number" },
+                "y": { "type": "number" },
+                "width": { "type": "number" },
+                "height": { "type": "number" },
+                "backgroundColor": { "type": "string" },
+                "strokeColor": { "type": "string" },
+                "fontSize": { "type": "number" }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["shapes"],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnly": false,
+        "destructive": false,
+        "toolRisk": "risky"
+      }
+    },
+    {
+      "name": "clear_canvas",
+      "description": "Clear all elements from the current Excalidraw canvas.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnly": false,
+        "destructive": true,
+        "toolRisk": "risky"
+      }
+    },
+    {
+      "name": "start_or_join_room",
+      "description": "Start a new end-to-end encrypted live collaboration room or join an existing room by roomLink or roomId + roomKey.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "roomLink": {
+            "type": "string",
+            "description": "Full room URL or #room=<id>,<key> hash to join."
+          },
+          "roomId": { "type": "string" },
+          "roomKey": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnly": false,
+        "destructive": false,
+        "toolRisk": "risky"
+      }
+    },
+    {
+      "name": "stop_collaboration",
+      "description": "Leave the active collaboration session while keeping all current canvas elements locally.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnly": false,
+        "destructive": false,
+        "toolRisk": "risky"
+      }
+    },
+    {
+      "name": "create_share_link",
+      "description": "Export the current whiteboard (including embedded images) into a locally stored encrypted read-only share link (#json=<id>,<key>).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnly": false,
+        "destructive": false,
+        "toolRisk": "risky"
+      }
+    },
+    {
+      "name": "open_link",
+      "description": "Open a collaboration room link (#room=...) or read-only share snapshot link (#json=...) directly in this window.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "link": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Full URL or hash fragment (#room=<id>,<key> or #json=<id>,<key>)."
+          }
+        },
+        "required": ["link"],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnly": false,
+        "destructive": false,
+        "toolRisk": "risky"
+      }
+    },
+    {
+      "name": "generate_diagram_from_outline",
+      "description": "Parse arrow chains (A -> B -> C) or indented outlines into an auto-laid-out Excalidraw diagram and insert it onto the canvas.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "outline": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Diagram specification using 'A -> B : label' lines or indented hierarchy lines."
+          },
+          "layout": {
+            "type": "string",
+            "enum": ["horizontal", "vertical", "mindmap"]
+          },
+          "replaceExisting": {
+            "type": "boolean",
+            "description": "When true, replaces existing canvas elements instead of appending below them."
+          }
+        },
+        "required": ["outline"],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnly": false,
+        "destructive": false,
+        "toolRisk": "risky"
+      }
+    },
+    {
+      "name": "save_local_snapshot",
+      "description": "Persist a named checkpoint of the current canvas and its embedded images to local Dopame app storage.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "note": { "type": "string" }
+        },
+        "required": ["name"],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnly": false,
+        "destructive": false,
+        "toolRisk": "risky"
+      }
+    },
+    {
+      "name": "list_local_snapshots",
+      "description": "List all saved local board snapshots stored in ACDE_APP_DATA.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnly": true,
+        "toolRisk": "readOnly"
+      }
+    },
+    {
+      "name": "restore_local_snapshot",
+      "description": "Restore a previously saved local board snapshot (including elements and embedded images) onto the canvas.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "snapshotId": { "type": "string", "minLength": 1 }
+        },
+        "required": ["snapshotId"],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnly": false,
+        "destructive": false,
+        "toolRisk": "risky"
+      }
+    },
+    {
+      "name": "export_canvas_markdown_outline",
+      "description": "Analyze canvas shapes, frames, connectors, and images to produce a structured Markdown outline and audit hints.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnly": true,
+        "toolRisk": "readOnly"
+      }
+    }
+  ]
 }
