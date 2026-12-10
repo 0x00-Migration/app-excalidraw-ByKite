@@ -4,7 +4,7 @@
 
 ## 安装与构建
 
-需要 Bun 1.4.5 和 acdev 1.2.3。克隆仓库时同步拉取两个子模块：
+需要 Bun 1.4.5 和 acdev 1.2.3-ces.11。克隆仓库时同步拉取两个子模块：
 
 ```bash
 git clone --recurse-submodules --shallow-submodules https://github.com/0x00-Migration/app-excalidraw-ByKite.git

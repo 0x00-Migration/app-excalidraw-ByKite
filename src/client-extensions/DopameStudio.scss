@@ -533,3 +533,25 @@
     transition: none;
   }
 }
+
+/* Fix modal stacking in Dopame OS (acdev 1.2.3-ces.11 / OS 20261209-1):
+   upstream .Modal__background uses position:fixed; z-index:1 which hit-tests above
+   .Modal__content (position:relative; z-index:2; animated transform) in the engine. */
+.excalidraw .Modal {
+  isolation: isolate;
+}
+
+.excalidraw .Modal__background {
+  position: absolute !important;
+  inset: 0;
+  z-index: 0 !important;
+  animation: none !important;
+}
+
+.excalidraw .Modal__content {
+  position: relative !important;
+  z-index: 2 !important;
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
